@@ -1,0 +1,29 @@
+import { ColorValue, Text } from 'react-native';
+import { Tabs } from 'expo-router';
+import { C } from '@/components/ui';
+
+function icon(glyph: string) {
+  return function TabIcon({ color }: { color: ColorValue }) {
+    return <Text style={{ fontSize: 24, color }}>{glyph}</Text>;
+  };
+}
+
+export default function TabLayout() {
+  return (
+    <Tabs
+      screenOptions={{
+        headerStyle: { backgroundColor: C.bg },
+        headerTitleStyle: { fontSize: 24, fontWeight: '700' },
+        headerShadowVisible: false,
+        sceneStyle: { backgroundColor: C.bg },
+        tabBarActiveTintColor: C.primary,
+        tabBarLabelStyle: { fontSize: 15, fontWeight: '700' },
+        tabBarStyle: { height: 72, paddingTop: 6 },
+      }}
+    >
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('🏠') }} />
+      <Tabs.Screen name="staff" options={{ title: 'Karigar', tabBarIcon: icon('👥') }} />
+      <Tabs.Screen name="hisaab" options={{ title: 'Hisaab', tabBarIcon: icon('📒') }} />
+    </Tabs>
+  );
+}

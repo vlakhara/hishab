@@ -1,0 +1,69 @@
+# Builds the Shop Hisaab APK on GitHub's machines (no Expo account needed).
+# Run it from the Actions tab → "Android APK" → Run workflow, then download the APK
+# from the run's Artifacts. Needs three repository secrets:
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      # Public values (already inside every copy of the app); data is protected by RLS.
+      EXPO_PUBLIC_SUPABASE_URL: https://wthlfbxephindtjzqccw.supabase.co
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: sb_publishable_YCamGYjhcFNw7LvR5Yuf-Q_H15Jjwgy
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install packages
+        run: npm ci --legacy-peer-deps
+
+      - name: Checks
+        run: |
+          npx tsc --noEmit
+          npm run test:db
+
+      - name: Version code = run number (so each APK installs over the last)
+        run: node -e "const f='app.json',j=require('./'+f);j.expo.android.versionCode=Number(process.env.GITHUB_RUN_NUMBER);require('fs').writeFileSync(f,JSON.stringify(j,null,2))"
+
+      - name: Create Android project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Sign with the shop's key
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KS_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          test -n "$KS_B64" || { echo "Missing secret ANDROID_KEYSTORE_BASE64"; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/shop.p12"
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          mkdir -p out
+          "$APKSIGNER" sign --ks "$RUNNER_TEMP/shop.p12" --ks-type PKCS12 --ks-pass env:KS_PASS \
+            --ks-key-alias "$KS_ALIAS" --out out/shop-hisaab.apk android/app/build/outputs/apk/release/app-release.apk
+          "$APKSIGNER" verify --print-certs out/shop-hisaab.apk | head -3
+          rm -f "$RUNNER_TEMP/shop.p12"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shop-hisaab-apk-${{ github.run_number }}
+          path: out/shop-hisaab.apk
