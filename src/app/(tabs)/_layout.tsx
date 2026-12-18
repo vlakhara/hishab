@@ -3,8 +3,8 @@ import { Tabs } from 'expo-router';
 import { C } from '@/components/ui';
 
 function icon(glyph: string) {
-  return function TabIcon({ color }: { color: ColorValue }) {
-    return <Text style={{ fontSize: 20, color }}>{glyph}</Text>;
+  return function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
+    return <Text style={{ fontSize: 20, color, opacity: focused ? 1 : 0.6 }}>{glyph}</Text>;
   };
 }
 
@@ -22,9 +22,8 @@ export default function TabLayout() {
         animation: 'shift',
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('🏠') }} />
-      <Tabs.Screen name="staff" options={{ title: 'Helpers', tabBarIcon: icon('👥') }} />
-      <Tabs.Screen name="hisaab" options={{ title: 'Salary', tabBarIcon: icon('📒') }} />
+      <Tabs.Screen name="index" options={{ title: 'Rate list', tabBarLabel: 'Items', tabBarIcon: icon('📦') }} />
+      <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('⚙️') }} />
     </Tabs>
   );
 }

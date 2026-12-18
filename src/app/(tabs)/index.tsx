@@ -1,102 +1,174 @@
-import { Pressable, Text, View } from 'react-native';
-import { Link, useRouter } from 'expo-router';
-import { BigButton, Body, C, Card, ErrorBox, Label, Loading, Screen, T } from '@/components/ui';
-import { useEmployees, useHomeStats, useMonthLeaves } from '@/lib/api';
-import { firstOfMonth, rupees, showMonth, todayISO } from '@/lib/format';
+import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Chips } from '@/components/pickers';
+import { C, ErrorBox, Loading, T } from '@/components/ui';
+import { useItemCosts, useItems } from '@/lib/api';
+import { rupees } from '@/lib/format';
+import { itemSub, rateText, searchItems, UNIT_SHORT } from '@/lib/items';
+import { useRole } from '@/lib/role';
 import { friendlyError } from '@/lib/supabase';
+import type { Item, ItemCost } from '@/lib/types';
 
-function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
-  return (
-    <Card style={{ flex: 1, minHeight: 84 }}>
-      <Label>{label}</Label>
-      <Text style={{ fontSize: 22, fontWeight: '800', color: color ?? C.ink }}>{value}</Text>
-    </Card>
-  );
-}
+const HIDDEN = 'Hidden items';
 
-export default function Home() {
+export default function RateList() {
   const router = useRouter();
-  const { data, isLoading, error } = useEmployees();
-  const active = (data ?? []).filter((e) => e.is_active);
-  const totalUpad = active.reduce((sum, e) => sum + Number(e.upad_outstanding), 0);
-  const month = firstOfMonth(todayISO());
-  const leaves = useMonthLeaves(month);
-  const stats = useHomeStats();
-  const due = Number(stats.data?.pagar_due ?? 0);
-  const toSettle = stats.data?.months_to_settle ?? 0;
-  const activeIds = new Set(active.map((e) => e.id));
-  const monthLeaves = (leaves.data ?? []).filter((l) => activeIds.has(l.employee_id));
-  const leaveDays = monthLeaves.reduce((s, l) => s + (l.day_part === 'full' ? 1 : 0.5), 0);
-  const unpaidDays = monthLeaves.filter((l) => !l.is_paid).reduce((s, l) => s + (l.day_part === 'full' ? 1 : 0.5), 0);
+  const { role } = useRole();
+  const items = useItems();
+  const costs = useItemCosts();
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
+  const deferredQuery = useDeferredValue(query);
+
+  const all = useMemo(() => items.data ?? [], [items.data]);
+  const categories = useMemo(() => {
+    const set = new Set(all.filter((i) => i.is_active && i.category).map((i) => i.category as string));
+    const list = [...set].sort();
+    return role === 'owner' && all.some((i) => !i.is_active) ? [...list, HIDDEN] : list;
+  }, [all, role]);
+
+  const shown = useMemo(() => {
+    const pool =
+      category === HIDDEN ? all.filter((i) => !i.is_active) : all.filter((i) => i.is_active && (!category || i.category === category));
+    return searchItems(pool, deferredQuery);
+  }, [all, category, deferredQuery]);
+
+  const open = useCallback((id: string) => router.push({ pathname: '/item/[id]', params: { id } }), [router]);
+  const costMap = costs.data;
 
   return (
-    <Screen>
-      <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-        <Link href="/settings" style={{ fontSize: T.body, color: C.primary, fontWeight: '700', padding: 6 }}>
-          ⚙️ Settings
-        </Link>
-      </View>
-      {error ? <ErrorBox message={friendlyError(error)} /> : null}
-      <View style={{ flexDirection: 'row', gap: 12 }}>
-        <View style={{ flex: 1 }}>
-          <BigButton title="+ Leave" onPress={() => router.push('/leave/new')} />
+    <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['left', 'right']}>
+      <View style={{ paddingHorizontal: 14, paddingTop: 4, gap: 10 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: 14, borderWidth: 1.5, borderColor: C.line, paddingHorizontal: 12 }}>
+          <Text style={{ fontSize: 16 }}>🔍</Text>
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Search: name, brand, size"
+            placeholderTextColor="#9AA0A6"
+            autoCorrect={false}
+            style={{ flex: 1, height: 48, fontSize: T.body, color: C.ink, paddingHorizontal: 10 }}
+          />
+          {query ? (
+            <Pressable onPress={() => setQuery('')} hitSlop={10}>
+              <Text style={{ fontSize: 18, color: C.sub }}>✕</Text>
+            </Pressable>
+          ) : null}
         </View>
-        <View style={{ flex: 1 }}>
-          <BigButton title="+ Advance" onPress={() => router.push('/upad/new')} />
-        </View>
+        {categories.length > 0 ? <Chips values={categories} value={category} onChange={setCategory} /> : null}
+        {items.error ? <ErrorBox message={friendlyError(items.error)} /> : null}
       </View>
-      {isLoading ? (
+
+      {items.isLoading ? (
         <Loading />
       ) : (
-        <>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Stat label="Helpers" value={String(active.length)} />
-            <Stat label="Advance balance" value={rupees(totalUpad)} color={totalUpad > 0 ? C.amber : C.ink} />
-          </View>
-          <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Stat
-              label={`Leave in ${showMonth(month)}`}
-              value={unpaidDays ? `${leaveDays} (${unpaidDays} unpaid)` : String(leaveDays)}
+        <FlatList
+          data={shown}
+          keyExtractor={(i) => i.id}
+          renderItem={({ item }) => <Row item={item} cost={costMap?.get(item.id)} onPress={open} />}
+          contentContainerStyle={{ padding: 14, gap: 8, paddingBottom: role === 'owner' ? 96 : 24 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          initialNumToRender={16}
+          maxToRenderPerBatch={20}
+          windowSize={11}
+          removeClippedSubviews
+          refreshControl={
+            <RefreshControl
+              refreshing={items.isRefetching}
+              onRefresh={() => {
+                items.refetch();
+                if (role === 'owner') costs.refetch();
+              }}
+              colors={[C.primary]}
             />
-            <Pressable style={{ flex: 1 }} onPress={() => router.push('/hisaab')}>
-              <Stat
-                label={stats.data?.unpaid_months ? `Salary due (${stats.data.unpaid_months} unpaid)` : 'Salary due'}
-                value={stats.isLoading ? '…' : rupees(due)}
-                color={due > 0 ? C.amber : C.green}
-              />
-            </Pressable>
-          </View>
-          {toSettle > 0 ? (
-            <Card onPress={() => router.push('/hisaab')} style={{ borderColor: C.amber, borderWidth: 2 }}>
-              <Body bold color={C.amber}>
-                {toSettle} past month{toSettle === 1 ? '' : 's'} not settled yet — open the Salary tab
-              </Body>
-            </Card>
-          ) : null}
-
-          <Label>Helpers</Label>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-            {active.map((e) => (
-              <Pressable
-                key={e.id}
-                onPress={() => router.push({ pathname: '/employee/[id]', params: { id: e.id } })}
-                style={({ pressed }) => ({
-                  backgroundColor: C.card,
-                  borderColor: C.line,
-                  borderWidth: 1.5,
-                  borderRadius: 30,
-                  paddingHorizontal: 20,
-                  paddingVertical: 14,
-                  opacity: pressed ? 0.7 : 1,
-                })}
-              >
-                <Text style={{ fontSize: T.body, fontWeight: '700', color: C.ink }}>{e.name}</Text>
-              </Pressable>
-            ))}
-            {active.length === 0 ? <Body color={C.sub}>No helpers yet. Add one from the Helpers tab.</Body> : null}
-          </View>
-        </>
+          }
+          ListEmptyComponent={
+            <Text style={{ fontSize: T.body, color: C.sub, textAlign: 'center', marginTop: 30 }}>
+              {all.length === 0
+                ? role === 'owner'
+                  ? 'No items yet. Tap “+ Add item”.'
+                  : 'No items yet. The owner adds them.'
+                : `Nothing matches “${query}”.`}
+            </Text>
+          }
+          ListHeaderComponent={
+            shown.length > 0 ? (
+              <Text style={{ fontSize: T.small, color: C.sub, marginBottom: 2 }}>
+                {shown.length} item{shown.length === 1 ? '' : 's'}
+              </Text>
+            ) : undefined
+          }
+        />
       )}
-    </Screen>
+
+      {role === 'owner' ? (
+        <Pressable
+          onPress={() => router.push('/item/edit')}
+          style={({ pressed }) => ({
+            position: 'absolute',
+            right: 18,
+            bottom: 18,
+            backgroundColor: C.primary,
+            borderRadius: 28,
+            paddingHorizontal: 22,
+            height: 56,
+            justifyContent: 'center',
+            elevation: 4,
+            shadowColor: '#000',
+            shadowOpacity: 0.2,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 3 },
+            transform: [{ scale: pressed ? 0.95 : 1 }],
+          })}
+        >
+          <Text style={{ color: '#fff', fontSize: T.body, fontWeight: '800' }}>+ Add item</Text>
+        </Pressable>
+      ) : null}
+    </SafeAreaView>
   );
 }
+
+const Row = memo(function Row({ item, cost, onPress }: { item: Item; cost?: ItemCost; onPress: (id: string) => void }) {
+  const sub = itemSub(item);
+  return (
+    <Pressable
+      onPress={() => onPress(item.id)}
+      style={({ pressed }) => ({
+        backgroundColor: pressed ? '#EEF3FB' : C.card,
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: C.line,
+        paddingHorizontal: 14,
+        paddingVertical: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 10,
+        opacity: item.is_active ? 1 : 0.55,
+      })}
+    >
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={{ fontSize: T.body, fontWeight: '700', color: C.ink }} numberOfLines={2}>
+          {item.name}
+        </Text>
+        {sub ? (
+          <Text style={{ fontSize: T.small, color: C.sub }} numberOfLines={1}>
+            {sub}
+          </Text>
+        ) : null}
+      </View>
+      <View style={{ alignItems: 'flex-end', gap: 2, maxWidth: '50%' }}>
+        <Text style={{ fontSize: T.body, fontWeight: '800', color: C.primary }} numberOfLines={2}>
+          {rateText(item)}
+        </Text>
+        {cost ? (
+          <Text style={{ fontSize: 12, color: C.sub }}>
+            buy {rupees(cost.buy_rate)}/{UNIT_SHORT[item.unit] ?? item.unit}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+});

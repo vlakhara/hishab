@@ -1,7 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from './supabase';
-import { addMonths } from './format';
-import type { AppSettings, EmployeeOverview, HomeStats, Leave, MonthRow, SalaryTerm, UpadEntry, YearRow } from './types';
+import { useRole } from './role';
+import type { Item, ItemCost, Member, RateChange, Unit } from './types';
 
 async function must<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Promise<T> {
   const { data, error } = await p;
@@ -9,308 +9,123 @@ async function must<T>(p: PromiseLike<{ data: T | null; error: unknown }>): Prom
   return data as T;
 }
 
-// ── Queries ──────────────────────────────────────────────────
-export function useEmployees() {
+// ── Items ────────────────────────────────────────────────────
+export function useItems() {
   return useQuery({
-    queryKey: ['employees'],
-    queryFn: () =>
-      must<EmployeeOverview[]>(
-        supabase.from('employee_overview').select('*').order('is_active', { ascending: false }).order('name'),
-      ),
+    queryKey: ['items'],
+    queryFn: () => must<Item[]>(supabase.from('items').select('*').order('name')),
+    placeholderData: keepPreviousData,
   });
 }
 
-export function useEmployee(id: string) {
+/** Buying rates by item id. Owner only; helpers never ask (and the database would refuse). */
+export function useItemCosts() {
+  const { role } = useRole();
   return useQuery({
-    queryKey: ['employees', id],
-    queryFn: () => must<EmployeeOverview>(supabase.from('employee_overview').select('*').eq('id', id).single()),
+    queryKey: ['item_costs'],
+    enabled: role === 'owner',
+    queryFn: async () => {
+      const rows = await must<ItemCost[]>(supabase.from('item_costs').select('item_id, buy_rate, coil_buy_rate'));
+      return new Map(rows.map((r) => [r.item_id, r]));
+    },
   });
 }
 
-export function useSalaryTerms(employeeId: string) {
+export function useRateHistory(itemId: string) {
   return useQuery({
-    queryKey: ['salary_terms', employeeId],
+    queryKey: ['rate_history', itemId],
     queryFn: () =>
-      must<SalaryTerm[]>(
+      must<RateChange[]>(
         supabase
-          .from('salary_terms')
-          .select('*')
-          .eq('employee_id', employeeId)
-          .order('effective_month', { ascending: false }),
+          .from('rate_history')
+          .select('id, field, old_value, new_value, changed_at')
+          .eq('item_id', itemId)
+          .order('changed_at', { ascending: false })
+          .limit(30),
       ),
   });
 }
 
-export function useSettings() {
-  return useQuery({
-    queryKey: ['settings'],
-    queryFn: () => must<AppSettings>(supabase.from('app_settings').select('*').eq('id', 1).single()),
-  });
-}
+export type ItemForm = {
+  id: string | null;
+  name: string;
+  brand: string;
+  size: string;
+  category: string;
+  unit: Unit;
+  isWire: boolean;
+  coilLength: number | null;
+  sellRate: number;
+  coilRate: number | null;
+  mrp: number | null;
+  minStock: number;
+  buyRate: number | null;
+  coilBuyRate: number | null;
+};
 
-// ── Mutations ────────────────────────────────────────────────
-function useInvalidate() {
+export function useSaveItem() {
   const qc = useQueryClient();
-  return () => qc.invalidateQueries();
-}
-
-export function useAddEmployee() {
-  const invalidate = useInvalidate();
   return useMutation({
-    mutationFn: (v: {
-      name: string;
-      phone: string;
-      joiningDate: string;
-      monthlySalary: number;
-      openingUpad: number;
-    }) =>
+    mutationFn: (f: ItemForm) =>
       must<string>(
-        supabase.rpc('add_employee', {
-          p_name: v.name,
-          p_phone: v.phone,
-          p_joining_date: v.joiningDate,
-          p_monthly_salary: v.monthlySalary,
-          p_opening_upad: v.openingUpad,
+        supabase.rpc('save_item', {
+          p_id: f.id,
+          p_name: f.name,
+          p_brand: f.brand,
+          p_size: f.size,
+          p_category: f.category,
+          p_unit: f.unit,
+          p_is_wire: f.isWire,
+          p_coil_length_m: f.coilLength,
+          p_sell_rate: f.sellRate,
+          p_coil_rate: f.coilRate,
+          p_mrp: f.mrp,
+          p_min_stock: f.minStock,
+          p_buy_rate: f.buyRate,
+          p_coil_buy_rate: f.coilBuyRate,
         }),
       ),
-    onSuccess: invalidate,
+    onSuccess: (_id, f) => {
+      qc.invalidateQueries({ queryKey: ['items'] });
+      qc.invalidateQueries({ queryKey: ['item_costs'] });
+      if (f.id) qc.invalidateQueries({ queryKey: ['rate_history', f.id] });
+    },
   });
 }
 
-export function useUpdateEmployee() {
-  const invalidate = useInvalidate();
+export function useSetItemActive() {
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: (v: { id: string; name: string; phone: string; joiningDate: string }) =>
-      must(
-        supabase
-          .from('employees')
-          .update({ name: v.name.trim(), phone: v.phone.trim() || null, joining_date: v.joiningDate })
-          .eq('id', v.id)
-          .select('id'),
-      ),
-    onSuccess: invalidate,
+    mutationFn: async (v: { id: string; active: boolean }) => {
+      const { error } = await supabase.from('items').update({ is_active: v.active }).eq('id', v.id);
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['items'] }),
   });
 }
 
-export function useSetActive() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (v: { id: string; active: boolean; leftOn?: string }) =>
-      must(
-        supabase
-          .from('employees')
-          .update(v.active ? { is_active: true, left_on: null } : { is_active: false, left_on: v.leftOn })
-          .eq('id', v.id)
-          .select('id'),
-      ),
-    onSuccess: invalidate,
-  });
-}
-
-export function useChangeSalary() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (v: { employeeId: string; fromMonth: string; monthlySalary: number; note: string }) =>
-      must(
-        supabase
-          .from('salary_terms')
-          .upsert(
-            {
-              employee_id: v.employeeId,
-              effective_month: v.fromMonth,
-              monthly_salary: v.monthlySalary,
-              note: v.note.trim() || null,
-            },
-            { onConflict: 'employee_id,effective_month' },
-          )
-          .select('id'),
-      ),
-    onSuccess: invalidate,
-  });
-}
-
-export function useUpdateSettings() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (v: Partial<Pick<AppSettings, 'shop_name' | 'day_rate_mode' | 'books_start_month'>> & { day_rate_divisor?: number }) =>
-      must(supabase.from('app_settings').update(v).eq('id', 1).select('id')),
-    onSuccess: invalidate,
-  });
-}
-
-// ── Leaves ───────────────────────────────────────────────────
-export function useEmployeeLeaves(employeeId: string, month: string) {
+// ── Members ──────────────────────────────────────────────────
+export function useMembers() {
+  const { role } = useRole();
   return useQuery({
-    queryKey: ['leaves', employeeId, month],
+    queryKey: ['members'],
+    enabled: role === 'owner',
     queryFn: () =>
-      must<Leave[]>(
-        supabase
-          .from('leaves')
-          .select('*')
-          .eq('employee_id', employeeId)
-          .gte('leave_date', month)
-          .lt('leave_date', addMonths(month, 1))
-          .order('leave_date', { ascending: false })
-          .order('created_at', { ascending: false }),
-      ),
+      must<Member[]>(supabase.from('members').select('*').is('removed_at', null).order('role', { ascending: false }).order('added_at')),
   });
 }
 
-/** All active (not voided) leaves of all employees in a month — for the dashboard. */
-export function useMonthLeaves(month: string) {
-  return useQuery({
-    queryKey: ['leaves', 'all', month],
-    queryFn: () =>
-      must<Leave[]>(
-        supabase
-          .from('leaves')
-          .select('*')
-          .is('voided_at', null)
-          .gte('leave_date', month)
-          .lt('leave_date', addMonths(month, 1)),
-      ),
-  });
+function memberMutation<V>(fn: (v: V) => PromiseLike<{ data: unknown; error: unknown }>) {
+  return function useIt() {
+    const qc = useQueryClient();
+    return useMutation({
+      mutationFn: (v: V) => must(fn(v)),
+      onSuccess: () => qc.invalidateQueries({ queryKey: ['members'] }),
+    });
+  };
 }
-
-export function useAddLeave() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (v: { employeeId: string; date: string; dayPart: 'full' | 'half'; isPaid: boolean; reason: string }) =>
-      must(
-        supabase
-          .from('leaves')
-          .insert({
-            employee_id: v.employeeId,
-            leave_date: v.date,
-            day_part: v.dayPart,
-            is_paid: v.isPaid,
-            reason: v.reason.trim() || null,
-          })
-          .select('id'),
-      ),
-    onSuccess: invalidate,
-  });
-}
-
-// ── Upad ─────────────────────────────────────────────────────
-export function useUpadLedger(employeeId: string) {
-  return useQuery({
-    queryKey: ['upad', employeeId],
-    queryFn: () =>
-      must<UpadEntry[]>(
-        supabase
-          .from('upad_entries')
-          .select('*')
-          .eq('employee_id', employeeId)
-          .order('entry_date', { ascending: true })
-          .order('created_at', { ascending: true }),
-      ),
-  });
-}
-
-export function useAddUpad() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (v: {
-      employeeId: string;
-      date: string;
-      kind: 'given' | 'cash_return';
-      amount: number;
-      recoverThisMonth: boolean;
-      note: string;
-    }) =>
-      must(
-        supabase
-          .from('upad_entries')
-          .insert({
-            employee_id: v.employeeId,
-            entry_date: v.date,
-            kind: v.kind,
-            amount: v.amount,
-            recover_this_month: v.kind === 'given' && v.recoverThisMonth,
-            note: v.note.trim() || null,
-          })
-          .select('id'),
-      ),
-    onSuccess: invalidate,
-  });
-}
-
-// ── Void (never delete) ──────────────────────────────────────
-export function useVoidEntry() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (v: { table: 'leaves' | 'upad_entries' | 'salary_adjustments'; id: string; reason: string }) =>
-      must(
-        supabase
-          .from(v.table)
-          .update({ voided_at: new Date().toISOString(), void_reason: v.reason.trim() })
-          .eq('id', v.id)
-          .select('id'),
-      ),
-    onSuccess: invalidate,
-  });
-}
-
-// ── Monthly hisaab (all maths happens in the database) ───────
-export function useMonthHisaab(month: string) {
-  return useQuery({
-    queryKey: ['hisaab', month],
-    queryFn: () => must<MonthRow[]>(supabase.rpc('month_hisaab', { p_month: month })),
-  });
-}
-
-export function useSettle() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (v: { employeeId: string; month: string; upadCut: number; adjustAmount: number; adjustNote: string }) =>
-      must<string>(
-        supabase.rpc('settle_month', {
-          p_employee_id: v.employeeId,
-          p_month: v.month,
-          p_upad_cut: v.upadCut,
-          p_adjust_amount: v.adjustAmount,
-          p_adjust_note: v.adjustNote.trim() || null,
-        }),
-      ),
-    onSuccess: invalidate,
-  });
-}
-
-export function useMarkPaid() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (v: { recordId: string; paidOn: string; mode: 'cash' | 'upi' | 'bank' }) =>
-      must(
-        supabase
-          .from('salary_records')
-          .update({ paid_on: v.paidOn, payment_mode: v.mode })
-          .eq('id', v.recordId)
-          .select('id'),
-      ),
-    onSuccess: invalidate,
-  });
-}
-
-// ── Year (Jan–Dec) + Home numbers ────────────────────────────
-export function useYearSummary(year: number) {
-  return useQuery({
-    queryKey: ['year', year],
-    queryFn: () => must<YearRow[]>(supabase.rpc('year_summary', { p_year: year })),
-  });
-}
-
-export function useCloseYear() {
-  const invalidate = useInvalidate();
-  return useMutation({
-    mutationFn: (year: number) => must<number>(supabase.rpc('close_year', { p_year: year })),
-    onSuccess: invalidate,
-  });
-}
-
-export function useHomeStats() {
-  return useQuery({
-    queryKey: ['home_stats'],
-    queryFn: async () => (await must<HomeStats[]>(supabase.rpc('home_stats')))[0],
-  });
-}
+export const useAddHelper = memberMutation((v: { email: string; name: string }) =>
+  supabase.rpc('add_helper', { p_email: v.email, p_name: v.name }),
+);
+export const useRemoveHelper = memberMutation((id: string) => supabase.rpc('remove_helper', { p_member_id: id }));
+export const useTransferOwner = memberMutation((id: string) => supabase.rpc('transfer_owner', { p_member_id: id }));

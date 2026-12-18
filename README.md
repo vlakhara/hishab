@@ -1,21 +1,23 @@
-# Shop Hisaab
+# Dukaan
 
-Employee salary, leave (રજા) and upad (ઉપાડ) book for the shop. Expo (React Native, TypeScript) + Supabase.
+Rate list, stock, reorder list and bills for the shop. Expo (React Native, TypeScript) + Supabase.
+(This repo used to hold Shop Hisaab; its code is in git history and `supabase/archive/hisaab/`.)
 Business rules: see [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ## Supabase setup (done 18/12/2026)
 
-- Project **My Shop** (`wthlfbxephindtjzqccw`). SQL from `supabase/migrations/0001_init.sql`, `0002_claim_shop.sql`, `0003_settle.sql` and `0004_year.sql` have been run.
-- Sign-in: **Google only** for owning the shop. Google Cloud project **Shop Hisaab** has a Web OAuth client whose redirect URI is
+- Project **My Shop** (`wthlfbxephindtjzqccw`). SQL from `supabase/migrations/0101_dukaan_core.sql` has been run (the old Shop Hisaab tables are still there, unused).
+- Sign-in: **Google only**. Google Cloud project **Shop Hisaab** has a Web OAuth client whose redirect URI is
   `https://wthlfbxephindtjzqccw.supabase.co/auth/v1/callback`; its Client ID + secret are in Supabase → Authentication → Providers → Google.
 - Google consent screen is in **Testing** mode: only Gmail addresses listed under Google Auth Platform → Audience → Test users can sign in.
 - Supabase → Authentication → URL Configuration → Redirect URLs: `shophisaab://**` (installed app) and `exp://**` (Expo Go).
 - `.env` holds the project URL and the **publishable** key (never the secret key).
 
 ### How the one-time sign-in works
-First launch shows "Continue with Google". The first Google account that signs in becomes the owner (`claim_shop()` puts it in
-`app_users`); every other account is refused and sees nothing. After that the app opens straight to Home.
-To link another phone later, sign in there with the **same** Google account.
+First launch shows "Continue with Google". `join_shop()` makes the very first Google account the **owner**. Other accounts get in
+only as **helpers**, after the owner adds their Gmail in More → Helpers; anyone else is refused and sees nothing.
+Each helper's Gmail must also be a Google **test user** while the consent screen is in Testing mode.
+The owner can hand over ownership to a signed-in helper (More → Helpers → Make owner).
 
 ## Run
 
@@ -34,8 +36,8 @@ Open in Expo Go on an Android phone (scan the QR). The first screen has one butt
 2. Repo → Settings → Secrets and variables → Actions → add three secrets from
    `~/Documents/Personal/shop-hisaab-signing/` (see the README.txt there):
    `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`.
-3. Actions → **Android APK** → Run workflow (~15–20 min). Download `shop-hisaab-apk-N` from the run's Artifacts
-   (a zip containing `shop-hisaab.apk`).
+3. Actions → **Android APK** → Run workflow (~15–20 min). Download `dukaan-apk-N` from the run's Artifacts
+   (a zip containing `dukaan.apk`).
 4. On Papa's phone: open the APK, allow "Install unknown apps" once, install. For an update, run the
    workflow again and install over the old app; data and sign-in stay.
 
@@ -52,6 +54,9 @@ npm run test:db     # database rules, in an in-memory Postgres
 
 ## Security model
 
-- Only the publishable key is in the app. All data is protected by Row Level Security: only users listed in `app_users` (the first Google account) can read or write.
-- No DELETE is granted on any table. Leaves/upad/adjustments are voided, not deleted. Settled salary records and closed years are locked by triggers.
-- Salary records and year closings are written only by database functions (stage 3/4).
+- Only the publishable key is in the app. Every table has Row Level Security; `anon` gets nothing.
+- Roles live in `members` (owner / helper). Helpers can read items, selling rates and their own member row only.
+- **Buying rates** are in `item_costs`, readable and writable by the owner only, so a helper's phone can never fetch them.
+  Rate history hides buying-rate changes from helpers too.
+- Only the owner can add or change items (`save_item`), and members are changed only through owner-only functions.
+  No DELETE is granted: items are hidden, not deleted. Every rate change is logged by a trigger.

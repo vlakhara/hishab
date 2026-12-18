@@ -66,5 +66,7 @@ export function friendlyError(e: unknown): string {
   const msg = (e as { message?: string })?.message ?? String(e);
   if (/network|fetch/i.test(msg)) return 'No internet. Nothing was saved — please try again.';
   if (/duplicate key/i.test(msg)) return 'This entry already exists.';
+  if (/check constraint/i.test(msg)) return 'Some numbers are not right. Please check them and try again.';
+  if (/row-level security|permission denied/i.test(msg)) return 'Only the owner can do this.';
   return msg;
 }

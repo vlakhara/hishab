@@ -9,9 +9,8 @@ import { takeAuthNotice } from '@/lib/authNotice';
 WebBrowser.maybeCompleteAuthSession();
 
 /**
- * Shown only once. Tap "Continue with Google", pick the Google account already on the phone.
- * The first account ever to do this becomes the shop's owner; after that the app opens
- * straight to Home and never asks again.
+ * Shown only once per phone. The first Google account ever becomes the owner;
+ * helpers get in only after the owner adds their Gmail.
  */
 export default function Setup() {
   const [busy, setBusy] = useState(false);
@@ -59,15 +58,16 @@ export default function Setup() {
 
   return (
     <Screen>
-      <H>Welcome 🙏</H>
+      <H>🙏 Namaste</H>
       <Card>
+        <Body bold>Welcome to Dukaan</Body>
         <Body>Tap the button and choose the Google account on this phone.</Body>
-        <Body color={C.sub}>This is needed only once. After this the app opens straight to Home.</Body>
+        <Body color={C.sub}>Needed only once. Helpers: the owner must add your Gmail first.</Body>
       </Card>
       {error ? <ErrorBox message={error} /> : null}
       <BigButton title="Continue with Google" onPress={continueWithGoogle} loading={busy} />
       <Text style={{ color: C.sub, fontSize: 13 }}>
-        Only the first Google account linked here can see the shop&apos;s records.
+        The first Google account to sign in becomes the owner.
       </Text>
     </Screen>
   );

@@ -35,7 +35,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test:db": "node supabase/tests/schema.test.mjs && node supabase/tests/settle.test.mjs"
+    "test:db": "node supabase/tests/core.test.mjs"
   },
   "private": true
 }
