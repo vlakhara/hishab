@@ -61,7 +61,7 @@ export function LeaveHistory({ employeeId }: { employeeId: string }) {
 
   return (
     <Card>
-      <Label>Raja (રજા)</Label>
+      <Label>Leave</Label>
       <MonthStepper value={month} onChange={setMonth} />
       <Row label="Unpaid days (cut)" value={String(unpaid)} color={unpaid ? C.red : C.ink} />
       <Row label="Paid days" value={String(paid)} />
@@ -79,12 +79,12 @@ export function LeaveHistory({ employeeId }: { employeeId: string }) {
         />
       ))}
       {!leaves.isLoading && (leaves.data ?? []).length === 0 ? (
-        <Text style={{ fontSize: T.small, color: C.sub }}>No raja this month.</Text>
+        <Text style={{ fontSize: T.small, color: C.sub }}>No leave this month.</Text>
       ) : null}
       {error ? <ErrorBox message={error} /> : null}
       <VoidDialog
         visible={!!target}
-        title={target ? `Cancel raja of ${showDate(target.leave_date)}?` : ''}
+        title={target ? `Cancel leave of ${showDate(target.leave_date)}?` : ''}
         busy={voidEntry.isPending}
         onCancel={() => setTarget(null)}
         onConfirm={(reason) =>
@@ -104,9 +104,9 @@ export function LeaveHistory({ employeeId }: { employeeId: string }) {
 
 // ── Upad ledger ──────────────────────────────────────────────
 const KIND_LABEL: Record<UpadKind, string> = {
-  given: 'Upad taken',
+  given: 'Advance given',
   opening_balance: 'Old balance (paper book)',
-  salary_recovery: 'Cut from pagar',
+  salary_recovery: 'Cut from salary',
   cash_return: 'Returned in cash',
 };
 const isPlus = (k: UpadKind) => k === 'given' || k === 'opening_balance';
@@ -141,11 +141,11 @@ export function UpadLedger({ employeeId }: { employeeId: string }) {
 
   return (
     <Card>
-      <Label>Upad (ઉપાડ)</Label>
+      <Label>Advance</Label>
       <Row label="Total taken" value={rupees(taken)} />
-      <Row label="Cut from pagar" value={rupees(fromSalary)} />
+      <Row label="Cut from salary" value={rupees(fromSalary)} />
       <Row label="Returned in cash" value={rupees(cash)} />
-      <Row label="Baaki (outstanding)" value={rupees(baaki)} color={baaki > 0 ? C.amber : C.green} />
+      <Row label="Balance" value={rupees(baaki)} color={baaki > 0 ? C.amber : C.green} />
       {ledger.isLoading ? <Loading /> : null}
       {visible.map(({ u, bal }) => (
         <Entry
@@ -154,7 +154,7 @@ export function UpadLedger({ employeeId }: { employeeId: string }) {
           sub={[
             u.kind === 'given' && u.recover_this_month ? 'Cut this month' : null,
             u.note,
-            u.voided_at ? null : `Baaki after: ${rupees(bal)}`,
+            u.voided_at ? null : `Balance after: ${rupees(bal)}`,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -173,7 +173,7 @@ export function UpadLedger({ employeeId }: { employeeId: string }) {
         </Pressable>
       ) : null}
       {!ledger.isLoading && rows.length === 0 ? (
-        <Text style={{ fontSize: T.small, color: C.sub }}>No upad yet.</Text>
+        <Text style={{ fontSize: T.small, color: C.sub }}>No advance yet.</Text>
       ) : null}
       {error ? <ErrorBox message={error} /> : null}
       <VoidDialog

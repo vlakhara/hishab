@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { BigButton, C, DateField, ErrorBox, Field, Loading, Screen } from '@/components/ui';
+import { BigButton, C, DateField, ErrorBox, Field, Screen } from '@/components/ui';
 import { EmployeePicker, Toggle } from '@/components/pickers';
 import { useAddLeave, useEmployees } from '@/lib/api';
 import { showDate, todayISO } from '@/lib/format';
@@ -19,16 +19,17 @@ export default function NewLeave() {
   const [reason, setReason] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  if (employees.isLoading) return <Loading />;
   const active = (employees.data ?? []).filter((e) => e.is_active);
+  // Only one helper: choose him straight away.
+  if (!employeeId && active.length === 1) setEmployeeId(active[0].id);
   const emp = active.find((e) => e.id === employeeId);
 
   function save() {
-    if (!emp) return setError('Please choose the karigar.');
+    if (!emp) return setError('Please choose the helper.');
     if (date < emp.joining_date) return setError(`${emp.name} joined on ${showDate(emp.joining_date)}.`);
     setError(null);
     Alert.alert(
-      'Save raja?',
+      'Save leave?',
       `${emp.name}\n${showDate(date)} · ${dayPart === 'full' ? 'Full day' : 'Half day'} · ${paid === 'paid' ? 'Paid' : 'Unpaid'}`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -46,7 +47,14 @@ export default function NewLeave() {
 
   return (
     <Screen>
-      <EmployeePicker employees={active} value={employeeId} onChange={setEmployeeId} />
+      <EmployeePicker
+        employees={active}
+        value={employeeId}
+        onChange={setEmployeeId}
+        loading={employees.isLoading}
+        error={employees.error ? friendlyError(employees.error) : null}
+        onRetry={() => employees.refetch()}
+      />
       <DateField label="Date" value={date} onChange={setDate} maximumDate={todayISO()} minimumDate={emp?.joining_date} />
       <Toggle
         label="Day"
@@ -58,7 +66,7 @@ export default function NewLeave() {
         ]}
       />
       <Toggle
-        label="Pagar"
+        label="Salary"
         value={paid}
         onChange={setPaid}
         options={[
@@ -68,7 +76,7 @@ export default function NewLeave() {
       />
       <Field label="Reason (optional)" value={reason} onChangeText={setReason} placeholder="e.g. sick, wedding" />
       {error ? <ErrorBox message={error} /> : null}
-      <BigButton title="Save Raja" onPress={save} loading={add.isPending} />
+      <BigButton title="Save Leave" onPress={save} loading={add.isPending} />
     </Screen>
   );
 }

@@ -11,10 +11,10 @@ create function auth.uid() returns uuid language sql stable as
 create function auth.jwt() returns jsonb language sql stable as
   $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 grant usage on schema public to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
+-- like this Supabase project: no automatic table rights for API roles
 `;
 await db.exec(stub);
-try { for (const f of ['0001_init.sql', '0002_claim_shop.sql', '0003_settle.sql', '0004_year.sql']) {
+try { for (const f of ['0001_init.sql', '0002_claim_shop.sql', '0003_settle.sql', '0004_year.sql', '0005_grants.sql']) {
   await db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
 } } catch (e) { console.log('MIGRATION ERROR:', e.message, e.where ?? ''); process.exit(1); }
 console.log('migration OK');

@@ -25,7 +25,7 @@ export default function ChangeSalary() {
     if (from < firstOfMonth(e.joining_date)) return setError('That month is before the joining date.');
     setError(null);
     Alert.alert(
-      'Change pagar?',
+      'Change salary?',
       `${e.name}: ${e.current_salary ? rupees(e.current_salary) : '—'} → ${rupees(sal)}\nFrom ${showMonth(from)} onwards.\n\nEarlier months stay as they are.`,
       [
         { text: 'Cancel', style: 'cancel' },
@@ -45,13 +45,13 @@ export default function ChangeSalary() {
     <Screen>
       <Card>
         <Body>
-          Current pagar: <Body bold>{e.current_salary ? rupees(e.current_salary) : '—'}</Body>
+          Current salary: <Body bold>{e.current_salary ? rupees(e.current_salary) : '—'}</Body>
         </Body>
       </Card>
-      <Field label="New monthly Pagar (₹)" value={amount} onChangeText={setAmount} keyboardType="number-pad" />
+      <Field label="New monthly Salary (₹)" value={amount} onChangeText={setAmount} keyboardType="number-pad" />
       <MonthStepper label="From month" value={from} onChange={setFrom} />
       <Field label="Note (optional)" value={note} onChangeText={setNote} placeholder="e.g. Diwali raise" />
-      <Body color={C.sub}>The new pagar applies from the 1st of the chosen month. Settled months never change.</Body>
+      <Body color={C.sub}>The new salary applies from the 1st of the chosen month. Settled months never change.</Body>
       {error ? <ErrorBox message={error} /> : null}
       <BigButton title="Save" onPress={save} loading={change.isPending} />
     </Screen>

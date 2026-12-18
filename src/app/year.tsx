@@ -46,7 +46,7 @@ export default function YearHisaab() {
   function confirmClose() {
     Alert.alert(
       `Close year ${year}?`,
-      `This saves the year's totals for ${rows.length} karigar for good.\n\nAfter closing, nothing dated in ${year} can be added or changed. Unpaid months can still be marked paid.`,
+      `This saves the year's totals for ${rows.length} helper${rows.length === 1 ? '' : 's'} for good.\n\nAfter closing, nothing dated in ${year} can be added or changed. Unpaid months can still be marked paid.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -65,7 +65,7 @@ export default function YearHisaab() {
       {q.error ? <ErrorBox message={friendlyError(q.error)} /> : null}
       {!q.isLoading && !q.error && rows.length === 0 ? (
         <Card>
-          <Body color={C.sub}>No hisaab in the app for {year}.</Body>
+          <Body color={C.sub}>No records in the app for {year}.</Body>
         </Card>
       ) : null}
 
@@ -74,16 +74,16 @@ export default function YearHisaab() {
           <Text style={{ fontSize: T.small, fontWeight: '800', color: closed ? C.green : C.sub }}>
             {closed ? `✓ Year ${year} closed` : `Year ${year} · totals so far`}
           </Text>
-          <Row label="Net pagar" value={rupees(sum(rows, 'total_net_payable'))} />
+          <Row label="Net salary" value={rupees(sum(rows, 'total_net_payable'))} />
           <Row label="Paid" value={rupees(sum(rows, 'total_paid'))} color={C.green} />
           <Row
             label="Still to pay"
             value={rupees(sum(rows, 'remaining_payable'))}
             color={sum(rows, 'remaining_payable') > 0 ? C.amber : undefined}
           />
-          <Row label="Upad given" value={rupees(sum(rows, 'total_upad_given'))} />
-          <Row label="Upad cut from pagar" value={rupees(sum(rows, 'total_upad_recovered_salary'))} />
-          <Row label="Upad baaki at year end" value={rupees(sum(rows, 'upad_outstanding_end'))} />
+          <Row label="Advance given" value={rupees(sum(rows, 'total_upad_given'))} />
+          <Row label="Advance cut from salary" value={rupees(sum(rows, 'total_upad_recovered_salary'))} />
+          <Row label="Advance balance at year end" value={rupees(sum(rows, 'upad_outstanding_end'))} />
         </Card>
       ) : null}
 
@@ -95,21 +95,21 @@ export default function YearHisaab() {
               {r.months_settled} of {r.months_due} months settled
             </Text>
           </View>
-          <Row label="Pagar earned" value={rupees(r.total_earned)} />
-          {Number(r.total_leave_deduction) > 0 ? <Row label="Unpaid raja cut" value={`− ${rupees(r.total_leave_deduction)}`} /> : null}
+          <Row label="Salary earned" value={rupees(r.total_earned)} />
+          {Number(r.total_leave_deduction) > 0 ? <Row label="Unpaid leave cut" value={`− ${rupees(r.total_leave_deduction)}`} /> : null}
           {Number(r.total_adjustments) !== 0 ? <Row label="+ / − total" value={rupees(r.total_adjustments)} /> : null}
           {Number(r.total_upad_recovered_salary) > 0 ? (
-            <Row label="Upad cut from pagar" value={`− ${rupees(r.total_upad_recovered_salary)}`} />
+            <Row label="Advance cut from salary" value={`− ${rupees(r.total_upad_recovered_salary)}`} />
           ) : null}
-          <Row label="Net pagar" value={rupees(r.total_net_payable)} />
+          <Row label="Net salary" value={rupees(r.total_net_payable)} />
           <Row
             label="Paid / still to pay"
             value={`${rupees(r.total_paid)} / ${rupees(r.remaining_payable)}`}
             color={Number(r.remaining_payable) > 0 ? C.amber : C.green}
           />
           <Row
-            label={`Upad: given ${rupees(r.total_upad_given)}${Number(r.total_upad_returned_cash) > 0 ? `, returned ${rupees(r.total_upad_returned_cash)}` : ''}`}
-            value={`baaki ${rupees(r.upad_outstanding_end)}`}
+            label={`Advance: given ${rupees(r.total_upad_given)}${Number(r.total_upad_returned_cash) > 0 ? `, returned ${rupees(r.total_upad_returned_cash)}` : ''}`}
+            value={`balance ${rupees(r.upad_outstanding_end)}`}
           />
         </Card>
       ))}

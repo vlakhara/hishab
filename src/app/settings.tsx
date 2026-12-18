@@ -65,11 +65,11 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
     <Screen>
       <Field label="Shop name" value={shopName} onChangeText={(v) => (setSaved(false), setShopName(v))} />
       <Card>
-        <Label>Unpaid leave: one day&apos;s pagar =</Label>
+        <Label>Unpaid leave: one day&apos;s salary =</Label>
         <View style={{ gap: 10 }}>
           <Choice
             selected={mode === 'fixed_divisor'}
-            title={`Monthly pagar ÷ ${divisor || '30'}`}
+            title={`Monthly salary ÷ ${divisor || '30'}`}
             sub="Same rate every month (default ÷ 30)."
             onPress={() => (setSaved(false), setMode('fixed_divisor'))}
           />
@@ -78,7 +78,7 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
           ) : null}
           <Choice
             selected={mode === 'days_in_month'}
-            title="Monthly pagar ÷ days in that month"
+            title="Monthly salary ÷ days in that month"
             sub="Rate changes month to month (28–31)."
             onPress={() => (setSaved(false), setMode('days_in_month'))}
           />
@@ -87,7 +87,7 @@ function SettingsForm({ initial }: { initial: AppSettings }) {
       </Card>
       <Card>
         <MonthStepper
-          label="Hisaab starts from (first month to settle in the app)"
+          label="Records start from (first month to settle in the app)"
           value={startMonth}
           onChange={(m) => (setSaved(false), setStartMonth(m))}
         />

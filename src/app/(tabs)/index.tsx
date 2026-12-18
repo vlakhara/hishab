@@ -39,10 +39,10 @@ export default function Home() {
       {error ? <ErrorBox message={friendlyError(error)} /> : null}
       <View style={{ flexDirection: 'row', gap: 12 }}>
         <View style={{ flex: 1 }}>
-          <BigButton title="+ Raja (રજા)" onPress={() => router.push('/leave/new')} />
+          <BigButton title="+ Leave" onPress={() => router.push('/leave/new')} />
         </View>
         <View style={{ flex: 1 }}>
-          <BigButton title="+ Upad (ઉપાડ)" onPress={() => router.push('/upad/new')} />
+          <BigButton title="+ Advance" onPress={() => router.push('/upad/new')} />
         </View>
       </View>
       {isLoading ? (
@@ -50,17 +50,17 @@ export default function Home() {
       ) : (
         <>
           <View style={{ flexDirection: 'row', gap: 12 }}>
-            <Stat label="Karigar" value={String(active.length)} />
-            <Stat label="Upad baaki (ઉપાડ)" value={rupees(totalUpad)} color={totalUpad > 0 ? C.amber : C.ink} />
+            <Stat label="Helpers" value={String(active.length)} />
+            <Stat label="Advance balance" value={rupees(totalUpad)} color={totalUpad > 0 ? C.amber : C.ink} />
           </View>
           <View style={{ flexDirection: 'row', gap: 12 }}>
             <Stat
-              label={`Raja in ${showMonth(month)}`}
+              label={`Leave in ${showMonth(month)}`}
               value={unpaidDays ? `${leaveDays} (${unpaidDays} unpaid)` : String(leaveDays)}
             />
             <Pressable style={{ flex: 1 }} onPress={() => router.push('/hisaab')}>
               <Stat
-                label={stats.data?.unpaid_months ? `Pagar due (${stats.data.unpaid_months} unpaid)` : 'Pagar due (પગાર)'}
+                label={stats.data?.unpaid_months ? `Salary due (${stats.data.unpaid_months} unpaid)` : 'Salary due'}
                 value={stats.isLoading ? '…' : rupees(due)}
                 color={due > 0 ? C.amber : C.green}
               />
@@ -69,12 +69,12 @@ export default function Home() {
           {toSettle > 0 ? (
             <Card onPress={() => router.push('/hisaab')} style={{ borderColor: C.amber, borderWidth: 2 }}>
               <Body bold color={C.amber}>
-                {toSettle} past month{toSettle === 1 ? '' : 's'} not settled yet — open Hisaab
+                {toSettle} past month{toSettle === 1 ? '' : 's'} not settled yet — open the Salary tab
               </Body>
             </Card>
           ) : null}
 
-          <Label>Karigar</Label>
+          <Label>Helpers</Label>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
             {active.map((e) => (
               <Pressable
@@ -93,7 +93,7 @@ export default function Home() {
                 <Text style={{ fontSize: T.body, fontWeight: '700', color: C.ink }}>{e.name}</Text>
               </Pressable>
             ))}
-            {active.length === 0 ? <Body color={C.sub}>No karigar yet. Add one from the Karigar tab.</Body> : null}
+            {active.length === 0 ? <Body color={C.sub}>No helpers yet. Add one from the Helpers tab.</Body> : null}
           </View>
         </>
       )}

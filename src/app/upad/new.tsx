@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, Pressable, Text, View } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { BigButton, Body, C, DateField, ErrorBox, Field, Loading, Screen, T } from '@/components/ui';
+import { BigButton, Body, C, DateField, ErrorBox, Field, Screen, T } from '@/components/ui';
 import { AmountChips, EmployeePicker } from '@/components/pickers';
 import { useAddUpad, useEmployees } from '@/lib/api';
 import { parseAmount, rupees, showDate, todayISO } from '@/lib/format';
@@ -21,22 +21,23 @@ export default function NewUpad() {
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  if (employees.isLoading) return <Loading />;
   const active = (employees.data ?? []).filter((e) => e.is_active);
+  // Only one helper: choose him straight away.
+  if (!employeeId && active.length === 1) setEmployeeId(active[0].id);
   const emp = active.find((e) => e.id === employeeId);
   const outstanding = Number(emp?.upad_outstanding ?? 0);
 
   function save() {
     const amt = parseAmount(amount);
-    if (!emp) return setError('Please choose the karigar.');
+    if (!emp) return setError('Please choose the helper.');
     if (amt == null || amt <= 0) return setError('Please enter the amount.');
-    if (kind === 'cash_return' && amt > outstanding) return setError(`Upad baaki is only ${rupees(outstanding)}.`);
+    if (kind === 'cash_return' && amt > outstanding) return setError(`Advance balance is only ${rupees(outstanding)}.`);
     setError(null);
     const lines =
       kind === 'given'
-        ? `${emp.name} took ${rupees(amt)}\n${showDate(date)}\n${recover ? 'Cut from this month’s pagar' : 'Keep baaki (not cut this month)'}`
-        : `${emp.name} returned ${rupees(amt)} in cash\n${showDate(date)}\nBaaki after: ${rupees(outstanding - amt)}`;
-    Alert.alert(kind === 'given' ? 'Save upad?' : 'Save cash return?', lines, [
+        ? `${emp.name} took ${rupees(amt)}\n${showDate(date)}\n${recover ? 'Cut from this month’s salary' : 'Keep balance (not cut this month)'}`
+        : `${emp.name} returned ${rupees(amt)} in cash\n${showDate(date)}\nBalance after: ${rupees(outstanding - amt)}`;
+    Alert.alert(kind === 'given' ? 'Save advance?' : 'Save cash return?', lines, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Save',
@@ -51,9 +52,16 @@ export default function NewUpad() {
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: kind === 'given' ? 'Add Upad (ઉપાડ)' : 'Upad returned in cash' }} />
-      <EmployeePicker employees={active} value={employeeId} onChange={setEmployeeId} />
-      {emp ? <Body color={C.sub}>Upad baaki now: {rupees(outstanding)}</Body> : null}
+      <Stack.Screen options={{ title: kind === 'given' ? 'Add Advance' : 'Advance returned in cash' }} />
+      <EmployeePicker
+        employees={active}
+        value={employeeId}
+        onChange={setEmployeeId}
+        loading={employees.isLoading}
+        error={employees.error ? friendlyError(employees.error) : null}
+        onRetry={() => employees.refetch()}
+      />
+      {emp ? <Body color={C.sub}>Advance balance now: {rupees(outstanding)}</Body> : null}
       <Field label="Amount (₹)" value={amount} onChangeText={setAmount} keyboardType="number-pad" placeholder="0" />
       <AmountChips amounts={[500, 1000, 2000]} onPick={(n) => setAmount(String(n))} />
       <DateField label="Date" value={date} onChange={setDate} maximumDate={todayISO()} minimumDate={emp?.joining_date} />
@@ -85,7 +93,7 @@ export default function NewUpad() {
           >
             {recover ? <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✓</Text> : null}
           </View>
-          <Text style={{ fontSize: T.body, fontWeight: '700', color: C.ink, flex: 1 }}>Cut from this month’s pagar</Text>
+          <Text style={{ fontSize: T.body, fontWeight: '700', color: C.ink, flex: 1 }}>Cut from this month’s salary</Text>
         </Pressable>
       ) : null}
       <Field label="Note (optional)" value={note} onChangeText={setNote} />

@@ -2,6 +2,7 @@ import { ReactNode, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
+  RefreshControl,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,6 +14,7 @@ import {
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useQueryClient } from '@tanstack/react-query';
 import { addMonths, fromISODate, showDate, showMonth, toISODate } from '@/lib/format';
 
 export const C = {
@@ -36,10 +38,21 @@ export const T = {
 };
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
+  const qc = useQueryClient();
+  const [refreshing, setRefreshing] = useState(false);
+  async function refresh() {
+    setRefreshing(true);
+    await qc.refetchQueries({ type: 'active' }).catch(() => {});
+    setRefreshing(false);
+  }
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['left', 'right', 'bottom']}>
       {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}
+          keyboardShouldPersistTaps="handled"
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[C.primary]} />}
+        >
           {children}
         </ScrollView>
       ) : (
@@ -53,7 +66,7 @@ export function Card({ children, style, onPress }: { children: ReactNode; style?
   const body = <View style={[s.card, style]}>{children}</View>;
   if (!onPress) return body;
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}>
+    <Pressable onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1, transform: [{ scale: pressed ? 0.98 : 1 }] })}>
       {body}
     </Pressable>
   );
@@ -103,7 +116,7 @@ export function BigButton({
       disabled={disabled || loading}
       style={({ pressed }) => [
         s.btn,
-        { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 },
+        { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.88 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
         kind === 'plain' && { borderWidth: 2, borderColor: C.primary },
       ]}
     >
@@ -196,14 +209,19 @@ export function ErrorBox({ message }: { message: string }) {
 const s = StyleSheet.create({
   card: {
     backgroundColor: C.card,
-    borderRadius: 16,
+    borderRadius: 18,
     padding: 16,
     gap: 8,
     borderWidth: 1,
     borderColor: C.line,
+    elevation: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.05,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
   },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 4 },
-  btn: { minHeight: 60, borderRadius: 14, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btn: { minHeight: 60, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   input: {
     minHeight: 58,
     backgroundColor: C.card,

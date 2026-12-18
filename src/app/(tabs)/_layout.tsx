@@ -18,12 +18,13 @@ export default function TabLayout() {
         sceneStyle: { backgroundColor: C.bg },
         tabBarActiveTintColor: C.primary,
         tabBarLabelStyle: { fontSize: 15, fontWeight: '700' },
-        tabBarStyle: { height: 72, paddingTop: 6 },
+        tabBarStyle: { height: 72, paddingTop: 6, borderTopColor: C.line },
+        animation: 'shift',
       }}
     >
       <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: icon('🏠') }} />
-      <Tabs.Screen name="staff" options={{ title: 'Karigar', tabBarIcon: icon('👥') }} />
-      <Tabs.Screen name="hisaab" options={{ title: 'Hisaab', tabBarIcon: icon('📒') }} />
+      <Tabs.Screen name="staff" options={{ title: 'Helpers', tabBarIcon: icon('👥') }} />
+      <Tabs.Screen name="hisaab" options={{ title: 'Salary', tabBarIcon: icon('📒') }} />
     </Tabs>
   );
 }

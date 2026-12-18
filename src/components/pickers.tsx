@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, Text, TextInput, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { BigButton, C, Label, T } from './ui';
 import type { EmployeeOverview } from '@/lib/types';
 
@@ -49,41 +50,71 @@ export function Toggle<V extends string>({
   );
 }
 
-/** Big name buttons — no typing. */
+/**
+ * Step 1 of the leave / advance forms: big name buttons, no typing.
+ * Never silently empty: shows loading, the error (with Try again), or how to add a helper.
+ */
 export function EmployeePicker({
   employees,
   value,
   onChange,
+  loading,
+  error,
+  onRetry,
 }: {
   employees: EmployeeOverview[];
   value: string | null;
   onChange: (id: string) => void;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }) {
+  const router = useRouter();
   return (
-    <View style={{ gap: 6 }}>
-      <Label>Karigar</Label>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
-        {employees.map((e) => {
-          const on = e.id === value;
-          return (
-            <Pressable
-              key={e.id}
-              onPress={() => onChange(e.id)}
-              style={{
-                minHeight: 56,
-                paddingHorizontal: 22,
-                borderRadius: 28,
-                borderWidth: 2,
-                borderColor: on ? C.primary : C.line,
-                backgroundColor: on ? C.primary : C.card,
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ fontSize: T.body, fontWeight: '800', color: on ? '#fff' : C.ink }}>{e.name}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+    <View style={{ gap: 10, backgroundColor: C.card, borderRadius: 16, borderWidth: 1, borderColor: C.line, padding: 14 }}>
+      <Text style={{ fontSize: T.big, fontWeight: '800', color: C.ink }}>Which helper?</Text>
+      {loading ? (
+        <ActivityIndicator color={C.primary} style={{ paddingVertical: 12 }} />
+      ) : error ? (
+        <View style={{ gap: 10 }}>
+          <Text style={{ fontSize: T.body, color: C.red }}>Could not load helpers: {error}</Text>
+          {onRetry ? <BigButton title="Try again" kind="plain" onPress={onRetry} /> : null}
+        </View>
+      ) : employees.length === 0 ? (
+        <View style={{ gap: 10 }}>
+          <Text style={{ fontSize: T.body, color: C.sub }}>No helpers yet. Add one first.</Text>
+          <BigButton title="+ Add Helper" kind="plain" onPress={() => router.push('/employee/new')} />
+        </View>
+      ) : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+          {employees.map((e) => {
+            const on = e.id === value;
+            return (
+              <Pressable
+                key={e.id}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: on }}
+                onPress={() => onChange(e.id)}
+                style={({ pressed }) => ({
+                  minHeight: 56,
+                  paddingHorizontal: 20,
+                  borderRadius: 28,
+                  borderWidth: 2,
+                  borderColor: on ? C.primary : C.line,
+                  backgroundColor: on ? C.primary : C.bg,
+                  justifyContent: 'center',
+                  transform: [{ scale: pressed ? 0.96 : 1 }],
+                })}
+              >
+                <Text style={{ fontSize: T.body, fontWeight: '800', color: on ? '#fff' : C.ink }}>
+                  {on ? '✓ ' : ''}
+                  {e.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }

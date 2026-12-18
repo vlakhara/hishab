@@ -12,10 +12,10 @@ create function auth.uid() returns uuid language sql stable as
 create function auth.jwt() returns jsonb language sql stable as
   $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
 grant usage on schema public to anon, authenticated;
-alter default privileges in schema public grant all on tables to anon, authenticated;
+-- like this Supabase project: no automatic table rights for API roles
 `);
 try {
-  for (const f of ['0001_init.sql', '0002_claim_shop.sql', '0003_settle.sql', '0004_year.sql']) {
+  for (const f of ['0001_init.sql', '0002_claim_shop.sql', '0003_settle.sql', '0004_year.sql', '0005_grants.sql']) {
     await db.exec(readFileSync(new URL('../migrations/' + f, import.meta.url), 'utf8'));
   }
 } catch (e) { console.log('MIGRATION ERROR:', e.message, e.where ?? ''); process.exit(1); }
@@ -165,6 +165,16 @@ await as(SHOP, `update salary_records set paid_on='2026-12-18', payment_mode='ca
 ok('marking an old month paid still works after closing', (await rec(A, '2026-11-01')).payment_mode === 'cash');
 h = (await as(SHOP, `select * from home_stats()`)).rows[0];
 ok('home: pagar due now 6774 (A Dec)', n(h.pagar_due) === 6774, h.pagar_due);
+
+// ── The signed-in owner can use every table through the API role ──
+for (const t of ['app_settings','employees','salary_terms','leaves','upad_entries','salary_adjustments','salary_records','year_closings','employee_overview']) {
+  try { await as(SHOP, `select count(*) from ${t}`); ok(`owner can read ${t}`, true); }
+  catch (e) { ok(`owner can read ${t}`, false, e.message); }
+}
+try { await as(SHOP, `insert into leaves (employee_id, leave_date, day_part, is_paid) values ('${B}','2027-01-05','half',true)`); ok('owner can add a leave', true); }
+catch (e) { ok('owner can add a leave', false, e.message); }
+try { await as(SHOP, `select * from app_users`); ok('owner cannot read app_users', false); }
+catch (e) { ok('owner cannot read app_users', e.message.includes('permission denied'), e.message); }
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

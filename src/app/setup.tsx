@@ -11,7 +11,7 @@ WebBrowser.maybeCompleteAuthSession();
 /**
  * Shown only once. Tap "Continue with Google", pick the Google account already on the phone.
  * The first account ever to do this becomes the shop's owner; after that the app opens
- * straight to the hisaab and never asks again.
+ * straight to Home and never asks again.
  */
 export default function Setup() {
   const [busy, setBusy] = useState(false);
@@ -62,12 +62,12 @@ export default function Setup() {
       <H>Welcome 🙏</H>
       <Card>
         <Body>Tap the button and choose the Google account on this phone.</Body>
-        <Body color={C.sub}>This is needed only once. After this the app opens straight to the hisaab.</Body>
+        <Body color={C.sub}>This is needed only once. After this the app opens straight to Home.</Body>
       </Card>
       {error ? <ErrorBox message={error} /> : null}
       <BigButton title="Continue with Google" onPress={continueWithGoogle} loading={busy} />
       <Text style={{ color: C.sub, fontSize: 14 }}>
-        Only the first Google account linked here can see the shop&apos;s hisaab.
+        Only the first Google account linked here can see the shop&apos;s records.
       </Text>
     </Screen>
   );

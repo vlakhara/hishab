@@ -24,7 +24,7 @@ export default function Hisaab() {
   return (
     <Screen>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <H>Monthly Hisaab</H>
+        <H>Monthly Salary</H>
         <Link href="/year" style={{ fontSize: T.body, color: C.primary, fontWeight: '700', padding: 6 }}>
           📅 Year
         </Link>
@@ -35,7 +35,7 @@ export default function Hisaab() {
 
       {rows.length > 0 ? (
         <Card>
-          <Row label={settled.length === rows.length ? 'Total pagar' : 'Total pagar (so far)'} value={rupees(total)} />
+          <Row label={settled.length === rows.length ? 'Total salary' : 'Total salary (so far)'} value={rupees(total)} />
           <Row label="Settled" value={`${settled.length} of ${rows.length}`} />
           <Row label="Settled, still to pay" value={rupees(due)} color={due > 0 ? C.amber : C.green} />
         </Card>
@@ -43,7 +43,7 @@ export default function Hisaab() {
 
       {!q.isLoading && !q.error && rows.length === 0 ? (
         <Card>
-          <Body color={C.sub}>No karigar to settle in {showMonth(month)}.</Body>
+          <Body color={C.sub}>No helpers to settle in {showMonth(month)}.</Body>
         </Card>
       ) : null}
 
@@ -61,7 +61,7 @@ export default function Hisaab() {
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
               <Text style={{ fontSize: T.small, color: st.color, fontWeight: '700', flexShrink: 1 }}>{st.text}</Text>
               {Number(r.upad_cut) > 0 ? (
-                <Text style={{ fontSize: T.small, color: C.sub }}>upad cut {rupees(r.upad_cut)}</Text>
+                <Text style={{ fontSize: T.small, color: C.sub }}>advance cut {rupees(r.upad_cut)}</Text>
               ) : null}
             </View>
           </Card>

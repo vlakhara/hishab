@@ -59,3 +59,5 @@ Decided with the owner's son, 18/12/2026. Every calculation follows these rules;
 3. ✅ Monthly calculation (in the database), month view, settle, mark paid.
 4. ✅ Year summary + close year; Home: pagar due (settled, not paid) and past months not settled.
 5. ✅ Polish + APK setup (icon હિસાબ ₹, splash, refresh on reopen, APK built by GitHub Actions, signed with the shop key kept outside the repo).
+
+- Screens use plain English only (Helper, Leave, Advance, Salary); no Gujarati on screen (18 Dec 2026).

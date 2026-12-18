@@ -25,7 +25,7 @@ export default function EmployeeProfile() {
   function deactivate() {
     Alert.alert(
       `Mark ${e.name} inactive?`,
-      `Last working day: ${showDate(leftOn)}.${upad > 0 ? `\n\n⚠️ Upad still baaki: ${rupees(upad)}` : ''}\n\nAll records are kept.`,
+      `Last working day: ${showDate(leftOn)}.${upad > 0 ? `\n\n⚠️ Advance still due: ${rupees(upad)}` : ''}\n\nAll records are kept.`,
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -57,8 +57,8 @@ export default function EmployeeProfile() {
       <Card>
         <Text style={{ fontSize: T.title, fontWeight: '800', color: C.ink }}>{e.name}</Text>
         {!e.is_active ? <Text style={{ color: C.red, fontSize: T.body }}>Inactive · left {showDate(e.left_on)}</Text> : null}
-        <Row label="Pagar / month" value={e.current_salary ? rupees(e.current_salary) : '—'} />
-        <Row label="Upad baaki (ઉપાડ)" value={rupees(upad)} color={upad > 0 ? C.amber : C.ink} />
+        <Row label="Salary / month" value={e.current_salary ? rupees(e.current_salary) : '—'} />
+        <Row label="Advance balance" value={rupees(upad)} color={upad > 0 ? C.amber : C.ink} />
         <Row label="Joined" value={showDate(e.joining_date)} />
         <Row label="Phone" value={e.phone ?? '—'} />
       </Card>
@@ -68,20 +68,20 @@ export default function EmployeeProfile() {
           <View style={{ flexDirection: 'row', gap: 10 }}>
             <View style={{ flex: 1 }}>
               <BigButton
-                title="+ Raja"
+                title="+ Leave"
                 onPress={() => router.push({ pathname: '/leave/new', params: { employeeId: e.id } })}
               />
             </View>
             <View style={{ flex: 1 }}>
               <BigButton
-                title="+ Upad"
+                title="+ Advance"
                 onPress={() => router.push({ pathname: '/upad/new', params: { employeeId: e.id } })}
               />
             </View>
           </View>
           {upad > 0 ? (
             <BigButton
-              title="Upad returned in cash"
+              title="Advance returned in cash"
               kind="plain"
               onPress={() =>
                 router.push({ pathname: '/upad/new', params: { employeeId: e.id, kind: 'cash_return' } })
@@ -97,7 +97,7 @@ export default function EmployeeProfile() {
           return (
             <View key={d} style={{ flex: 1 }}>
               <BigButton
-                title={`Pagar ${showMonth(m)}`}
+                title={`Salary ${showMonth(m)}`}
                 kind="plain"
                 onPress={() => router.push({ pathname: '/hisaab/[employeeId]', params: { employeeId: e.id, month: m } })}
               />
@@ -111,7 +111,7 @@ export default function EmployeeProfile() {
       <Text style={{ fontSize: 14, color: C.sub }}>Tap an entry to cancel it (it stays in history).</Text>
 
       <Card>
-        <Label>Pagar history</Label>
+        <Label>Salary history</Label>
         {(terms.data ?? []).map((t) => (
           <Row key={t.id} label={`From ${showMonth(t.effective_month)}`} value={rupees(t.monthly_salary)} />
         ))}
@@ -120,7 +120,7 @@ export default function EmployeeProfile() {
       {error ? <ErrorBox message={error} /> : null}
 
       <BigButton
-        title="Change Pagar"
+        title="Change Salary"
         kind="plain"
         onPress={() => router.push({ pathname: '/employee/salary/[id]', params: { id: e.id } })}
       />

@@ -39,7 +39,7 @@ export default function RootLayout() {
         setChecked({ uid: userId, ok: true });
       } else {
         setChecked({ uid: userId, ok: false });
-        setAuthNotice('This hisaab is already linked to another Google account. Please pick that account.');
+        setAuthNotice('This shop is already linked to another Google account. Please pick that account.');
         supabase.auth.signOut();
       }
     });
@@ -62,20 +62,21 @@ export default function RootLayout() {
             headerTitleStyle: { fontSize: 22, fontWeight: '700' },
             headerShadowVisible: false,
             contentStyle: { backgroundColor: C.bg },
-            animation: 'none',
+            animation: 'slide_from_right',
+            animationDuration: 220,
           }}
         >
           <Stack.Protected guard={signedIn}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="employee/new" options={{ title: 'Add Karigar' }} />
-            <Stack.Screen name="employee/[id]" options={{ title: 'Karigar' }} />
+            <Stack.Screen name="employee/new" options={{ title: 'Add Helper' }} />
+            <Stack.Screen name="employee/[id]" options={{ title: 'Helper' }} />
             <Stack.Screen name="employee/edit/[id]" options={{ title: 'Edit details' }} />
-            <Stack.Screen name="employee/salary/[id]" options={{ title: 'Change Pagar' }} />
+            <Stack.Screen name="employee/salary/[id]" options={{ title: 'Change Salary' }} />
             <Stack.Screen name="settings" options={{ title: 'Settings' }} />
-            <Stack.Screen name="leave/new" options={{ title: 'Add Raja (રજા)' }} />
-            <Stack.Screen name="upad/new" options={{ title: 'Add Upad (ઉપાડ)' }} />
-            <Stack.Screen name="hisaab/[employeeId]" options={{ title: 'Pagar' }} />
-            <Stack.Screen name="year" options={{ title: 'Year Hisaab' }} />
+            <Stack.Screen name="leave/new" options={{ title: 'Add Leave' }} />
+            <Stack.Screen name="upad/new" options={{ title: 'Add Advance' }} />
+            <Stack.Screen name="hisaab/[employeeId]" options={{ title: 'Salary' }} />
+            <Stack.Screen name="year" options={{ title: 'Year summary' }} />
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="setup" options={{ title: 'One-time setup' }} />
