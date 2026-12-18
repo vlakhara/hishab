@@ -7,9 +7,9 @@ import { friendlyError } from '@/lib/supabase';
 
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
-    <Card style={{ flex: 1, minHeight: 100 }}>
+    <Card style={{ flex: 1, minHeight: 84 }}>
       <Label>{label}</Label>
-      <Text style={{ fontSize: 28, fontWeight: '800', color: color ?? C.ink }}>{value}</Text>
+      <Text style={{ fontSize: 22, fontWeight: '800', color: color ?? C.ink }}>{value}</Text>
     </Card>
   );
 }

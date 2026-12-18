@@ -29,7 +29,7 @@ export function Toggle<V extends string>({
               onPress={() => onChange(o.value)}
               style={{
                 flex: 1,
-                minHeight: 60,
+                minHeight: 52,
                 borderRadius: 14,
                 borderWidth: 2,
                 borderColor: on ? color : C.line,
@@ -96,7 +96,7 @@ export function EmployeePicker({
                 accessibilityState={{ selected: on }}
                 onPress={() => onChange(e.id)}
                 style={({ pressed }) => ({
-                  minHeight: 56,
+                  minHeight: 48,
                   paddingHorizontal: 20,
                   borderRadius: 28,
                   borderWidth: 2,
@@ -129,7 +129,7 @@ export function AmountChips({ amounts, onPick }: { amounts: number[]; onPick: (n
           onPress={() => onPick(a)}
           style={{
             flex: 1,
-            minHeight: 50,
+            minHeight: 44,
             borderRadius: 12,
             backgroundColor: '#EAF1FC',
             alignItems: 'center',
@@ -173,7 +173,7 @@ export function VoidDialog({
             placeholder="e.g. entered by mistake"
             placeholderTextColor="#9AA0A6"
             style={{
-              minHeight: 56,
+              minHeight: 48,
               borderWidth: 1.5,
               borderColor: C.line,
               borderRadius: 12,

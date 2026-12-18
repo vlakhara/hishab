@@ -25,7 +25,7 @@ function Choice({ selected, title, sub, onPress }: { selected: boolean; title: s
         {selected ? '◉ ' : '○ '}
         {title}
       </Text>
-      <Text style={{ fontSize: 15, color: C.sub }}>{sub}</Text>
+      <Text style={{ fontSize: 13, color: C.sub }}>{sub}</Text>
     </Pressable>
   );
 }

@@ -10,8 +10,8 @@ const sum = (rows: YearRow[], k: keyof YearRow) => rows.reduce((s, r) => s + Num
 
 function YearStepper({ value, onChange }: { value: number; onChange: (y: number) => void }) {
   const btn = (label: string, d: number) => (
-    <Pressable onPress={() => onChange(value + d)} hitSlop={12} style={{ width: 52, height: 50, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ fontSize: 34, color: C.primary, fontWeight: '700' }}>{label}</Text>
+    <Pressable onPress={() => onChange(value + d)} hitSlop={12} style={{ width: 52, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+      <Text style={{ fontSize: 26, color: C.primary, fontWeight: '700' }}>{label}</Text>
     </Pressable>
   );
   return (
@@ -24,7 +24,7 @@ function YearStepper({ value, onChange }: { value: number; onChange: (y: number)
         borderWidth: 1.5,
         borderColor: C.line,
         borderRadius: 12,
-        minHeight: 58,
+        minHeight: 44,
       }}
     >
       {btn('‹', -1)}

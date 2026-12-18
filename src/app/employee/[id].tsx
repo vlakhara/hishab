@@ -108,7 +108,7 @@ export default function EmployeeProfile() {
 
       <LeaveHistory employeeId={e.id} />
       <UpadLedger employeeId={e.id} />
-      <Text style={{ fontSize: 14, color: C.sub }}>Tap an entry to cancel it (it stays in history).</Text>
+      <Text style={{ fontSize: 13, color: C.sub }}>Tap an entry to cancel it (it stays in history).</Text>
 
       <Card>
         <Label>Salary history</Label>

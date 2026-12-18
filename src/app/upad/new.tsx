@@ -91,7 +91,7 @@ export default function NewUpad() {
               justifyContent: 'center',
             }}
           >
-            {recover ? <Text style={{ color: '#fff', fontSize: 20, fontWeight: '900' }}>✓</Text> : null}
+            {recover ? <Text style={{ color: '#fff', fontSize: 17, fontWeight: '900' }}>✓</Text> : null}
           </View>
           <Text style={{ fontSize: T.body, fontWeight: '700', color: C.ink, flex: 1 }}>Cut from this month’s salary</Text>
         </Pressable>

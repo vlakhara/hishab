@@ -31,10 +31,10 @@ export const C = {
 };
 
 export const T = {
-  title: 26,
-  big: 22,
-  body: 19,
-  small: 16,
+  title: 22,
+  big: 18,
+  body: 16,
+  small: 14,
 };
 
 export function Screen({ children, scroll = true }: { children: ReactNode; scroll?: boolean }) {
@@ -49,7 +49,7 @@ export function Screen({ children, scroll = true }: { children: ReactNode; scrol
     <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }} edges={['left', 'right', 'bottom']}>
       {scroll ? (
         <ScrollView
-          contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}
+          contentContainerStyle={{ padding: 14, gap: 12, paddingBottom: 28 }}
           keyboardShouldPersistTaps="handled"
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} colors={[C.primary]} />}
         >
@@ -130,7 +130,7 @@ export function Field({ label, hint, ...props }: TextInputProps & { label: strin
     <View style={{ gap: 6 }}>
       <Label>{label}</Label>
       <TextInput placeholderTextColor="#9AA0A6" style={s.input} {...props} />
-      {hint ? <Text style={{ fontSize: 14, color: C.sub }}>{hint}</Text> : null}
+      {hint ? <Text style={{ fontSize: 13, color: C.sub }}>{hint}</Text> : null}
     </View>
   );
 }
@@ -221,9 +221,9 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
   },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingVertical: 4 },
-  btn: { minHeight: 60, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  btn: { minHeight: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   input: {
-    minHeight: 58,
+    minHeight: 44,
     backgroundColor: C.card,
     borderWidth: 1.5,
     borderColor: C.line,
@@ -233,6 +233,6 @@ const s = StyleSheet.create({
     color: C.ink,
     justifyContent: 'center',
   },
-  step: { width: 52, height: 50, alignItems: 'center', justifyContent: 'center' },
-  stepTxt: { fontSize: 34, color: C.primary, fontWeight: '700' },
+  step: { width: 52, height: 44, alignItems: 'center', justifyContent: 'center' },
+  stepTxt: { fontSize: 26, color: C.primary, fontWeight: '700' },
 });

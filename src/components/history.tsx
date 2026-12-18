@@ -40,8 +40,8 @@ function Entry({
         <Text style={[{ fontSize: T.body, color: C.ink, fontWeight: '600', flexShrink: 1 }, strike]}>{left}</Text>
         <Text style={[{ fontSize: T.body, fontWeight: '800', color: rightColor ?? C.ink }, strike]}>{right}</Text>
       </View>
-      {sub ? <Text style={{ fontSize: 15, color: C.sub }}>{sub}</Text> : null}
-      {voided ? <Text style={{ fontSize: 14, color: C.red }}>Cancelled: {voidReason}</Text> : null}
+      {sub ? <Text style={{ fontSize: 13, color: C.sub }}>{sub}</Text> : null}
+      {voided ? <Text style={{ fontSize: 13, color: C.red }}>Cancelled: {voidReason}</Text> : null}
     </Pressable>
   );
 }

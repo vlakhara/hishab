@@ -66,7 +66,7 @@ export default function Setup() {
       </Card>
       {error ? <ErrorBox message={error} /> : null}
       <BigButton title="Continue with Google" onPress={continueWithGoogle} loading={busy} />
-      <Text style={{ color: C.sub, fontSize: 14 }}>
+      <Text style={{ color: C.sub, fontSize: 13 }}>
         Only the first Google account linked here can see the shop&apos;s records.
       </Text>
     </Screen>
