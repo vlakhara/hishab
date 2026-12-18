@@ -66,7 +66,8 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: C.bg },
-              headerTitleStyle: { fontSize: 19, fontWeight: '700' },
+              headerTitleStyle: { fontSize: 18, fontWeight: '800', color: C.ink },
+              headerTintColor: C.primary,
               headerShadowVisible: false,
               contentStyle: { backgroundColor: C.bg },
               animation: 'slide_from_right',

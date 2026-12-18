@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
-import { BigButton, Body, C, Card, ErrorBox, H, Screen } from '@/components/ui';
+import { BigButton, C, ErrorBox, H, Screen, T } from '@/components/ui';
 import { friendlyError, isConfigured, supabase } from '@/lib/supabase';
 import { takeAuthNotice } from '@/lib/authNotice';
 
@@ -58,16 +58,17 @@ export default function Setup() {
 
   return (
     <Screen>
-      <H>🙏 Namaste</H>
-      <Card>
-        <Body bold>Welcome to Dukaan</Body>
-        <Body>Tap the button and choose the Google account on this phone.</Body>
-        <Body color={C.sub}>Needed only once. Helpers: the owner must add your Gmail first.</Body>
-      </Card>
+      <View style={{ alignItems: 'center', gap: 10, marginTop: 40, marginBottom: 16 }}>
+        <Image source={require('../../assets/icon.png')} style={{ width: 96, height: 96, borderRadius: 24 }} />
+        <Text style={{ fontSize: 30, fontWeight: '800', color: C.ink, letterSpacing: -0.5 }}>Dukaan</Text>
+        <Text style={{ fontSize: T.body, color: C.sub, textAlign: 'center', lineHeight: 22 }}>
+          Rates, stock and bills for the shop,{'\n'}in your pocket.
+        </Text>
+      </View>
       {error ? <ErrorBox message={error} /> : null}
-      <BigButton title="Continue with Google" onPress={continueWithGoogle} loading={busy} />
-      <Text style={{ color: C.sub, fontSize: 13 }}>
-        The first Google account to sign in becomes the owner.
+      <BigButton title="Continue with Google" icon="logo-google" onPress={continueWithGoogle} loading={busy} />
+      <Text style={{ color: C.sub, fontSize: T.small, textAlign: 'center', lineHeight: 20 }}>
+        Only once on this phone.{'\n'}Helpers: ask the owner to add your Gmail first.
       </Text>
     </Screen>
   );

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Text } from 'react-native';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { Chips, Toggle } from '@/components/pickers';
-import { BigButton, C, Card, ErrorBox, Field, Label, Loading, Screen, T } from '@/components/ui';
+import { BigButton, C, Card, ErrorBox, Field, Loading, Screen, Section, T, tap } from '@/components/ui';
 import { useItemCosts, useItems, useSaveItem } from '@/lib/api';
 import { parseAmount } from '@/lib/format';
 import { useRole } from '@/lib/role';
@@ -77,15 +77,23 @@ function ItemFormScreen({ item, cost, all }: { item?: Item; cost?: ItemCost; all
         buyRate: buyN,
         coilBuyRate: isWire ? coilBuyN : null,
       },
-      { onSuccess: () => router.back(), onError: (e) => setError(friendlyError(e)) },
+      {
+        onSuccess: () => {
+          tap('success');
+          router.back();
+        },
+        onError: (e) => {
+          tap('warning');
+          setError(friendlyError(e));
+        },
+      },
     );
   }
 
   return (
     <Screen>
-      <Stack.Screen options={{ title: item ? 'Edit item' : 'Add item' }} />
+      <Stack.Screen options={{ title: item ? 'Edit item' : 'New item' }} />
       <Toggle
-        label="Type"
         value={kind}
         onChange={setKind}
         options={[
@@ -93,44 +101,56 @@ function ItemFormScreen({ item, cost, all }: { item?: Item; cost?: ItemCost; all
           { value: 'wire', title: 'Wire (coil + metre)' },
         ]}
       />
-      <Field label="Name" value={name} onChangeText={setName} placeholder={isWire ? 'e.g. Wire 1.5 sq mm' : 'e.g. Switch 6A'} />
-      <Field label="Brand (optional)" value={brand} onChangeText={setBrand} placeholder="e.g. Anchor" />
-      {brands.length > 0 ? <Chips values={brands} value={brand || null} onChange={(v) => setBrand(v ?? '')} /> : null}
-      <Field label="Size / spec (optional)" value={size} onChangeText={setSize} placeholder={isWire ? 'e.g. Red, FR' : 'e.g. 6A, 1 way'} />
-      <Field label="Category (optional)" value={category} onChangeText={setCategory} placeholder="e.g. Switches" />
-      {categories.length > 0 ? <Chips values={categories} value={category || null} onChange={(v) => setCategory(v ?? '')} /> : null}
-      {!isWire ? <Chips label="Sold by" values={[...UNITS]} value={unit} onChange={(v) => v && setUnit(v as Unit)} /> : null}
 
-      <Card>
-        <Label>Selling rate</Label>
-        {isWire ? (
-          <>
-            <Field label="Coil length (metres)" value={coilLen} onChangeText={setCoilLen} keyboardType="decimal-pad" />
-            <Field label="Rate per metre (₹)" value={sell} onChangeText={setSell} keyboardType="decimal-pad" />
-            <Field label={`Full coil price (₹)${len ? `, ${len} m` : ''}`} value={coilRate} onChangeText={setCoilRate} keyboardType="decimal-pad" />
-          </>
-        ) : (
-          <Field label={`Rate per ${unit} (₹)`} value={sell} onChangeText={setSell} keyboardType="decimal-pad" />
-        )}
-        <Field label="MRP (optional)" value={mrp} onChangeText={setMrp} keyboardType="decimal-pad" />
-      </Card>
+      <Section title="What is it?">
+        <Card style={{ gap: 14 }}>
+          <Field label="Name" value={name} onChangeText={setName} placeholder={isWire ? 'e.g. Wire 1.5 sq mm' : 'e.g. Switch 6A'} />
+          <Field label="Brand" value={brand} onChangeText={setBrand} placeholder="e.g. Anchor (optional)" />
+          {brands.length > 0 ? <Chips values={brands} value={brand || null} onChange={(v) => setBrand(v ?? '')} /> : null}
+          <Field label="Size / spec" value={size} onChangeText={setSize} placeholder={isWire ? 'e.g. Red, FR (optional)' : 'e.g. 6A, 1 way (optional)'} />
+          <Field label="Category" value={category} onChangeText={setCategory} placeholder="e.g. Switches (optional)" />
+          {categories.length > 0 ? <Chips values={categories} value={category || null} onChange={(v) => setCategory(v ?? '')} /> : null}
+          {!isWire ? <Chips label="Sold by" values={[...UNITS]} value={unit} onChange={(v) => v && setUnit(v as Unit)} /> : null}
+        </Card>
+      </Section>
 
-      <Card style={{ borderColor: '#D9C9A8', backgroundColor: '#FFFBF2' }}>
-        <Label>Buying rate (only you see this)</Label>
-        <Field label={isWire ? 'Buying per metre (₹)' : `Buying per ${unit} (₹)`} value={buy} onChangeText={setBuy} keyboardType="decimal-pad" />
-        {isWire ? <Field label="Buying per full coil (₹, optional)" value={coilBuy} onChangeText={setCoilBuy} keyboardType="decimal-pad" /> : null}
-      </Card>
+      <Section title="Selling price">
+        <Card style={{ gap: 14 }}>
+          {isWire ? (
+            <>
+              <Field label="Coil length" value={coilLen} onChangeText={setCoilLen} keyboardType="decimal-pad" suffix="metres" />
+              <Field label="Rate per metre" value={sell} onChangeText={setSell} keyboardType="decimal-pad" prefix="₹" suffix="/ m" />
+              <Field label="Full coil price" value={coilRate} onChangeText={setCoilRate} keyboardType="decimal-pad" prefix="₹" suffix={len ? `/ ${len} m` : undefined} />
+            </>
+          ) : (
+            <Field label="Selling rate" value={sell} onChangeText={setSell} keyboardType="decimal-pad" prefix="₹" suffix={`/ ${unit}`} />
+          )}
+          <Field label="MRP (optional)" value={mrp} onChangeText={setMrp} keyboardType="decimal-pad" prefix="₹" />
+        </Card>
+      </Section>
 
-      <Field
-        label={`Reorder when stock is at or below (${isWire ? 'metres' : unit})`}
-        value={minStock}
-        onChangeText={setMinStock}
-        keyboardType="decimal-pad"
-        hint="Stock counting starts in the next stage."
-      />
+      <Section title="Buying price · only you see this">
+        <Card style={{ gap: 14, backgroundColor: '#FFFBF3' }}>
+          <Field label="Buying rate" value={buy} onChangeText={setBuy} keyboardType="decimal-pad" prefix="₹" suffix={isWire ? '/ m' : `/ ${unit}`} />
+          {isWire ? <Field label="Buying per full coil (optional)" value={coilBuy} onChangeText={setCoilBuy} keyboardType="decimal-pad" prefix="₹" /> : null}
+        </Card>
+      </Section>
+
+      <Section title="Stock alert">
+        <Card>
+          <Field
+            label="Put on the reorder list when stock is below"
+            value={minStock}
+            onChangeText={setMinStock}
+            keyboardType="decimal-pad"
+            suffix={isWire ? 'metres' : unit}
+          />
+        </Card>
+      </Section>
+
       {error ? <ErrorBox message={error} /> : null}
-      <BigButton title={item ? 'Save changes' : 'Add item'} onPress={submit} loading={save.isPending} />
-      <Text style={{ fontSize: T.small, color: C.sub, textAlign: 'center' }}>Every rate change is kept in the item’s history.</Text>
+      <BigButton title={item ? 'Save changes' : 'Add item'} icon="checkmark" onPress={submit} loading={save.isPending} />
+      <Text style={{ fontSize: T.tiny, color: C.sub, textAlign: 'center' }}>Old prices are kept in the item’s history.</Text>
     </Screen>
   );
 }
